@@ -1,0 +1,22 @@
+{
+    "name": "bframework/bframework-php",
+    "description": "A clean, full-stack Laravel-inspired PHP 8.1+ framework",
+    "type": "project",
+    "license": "MIT",
+    "require": {
+        "php": "^8.1"
+    },
+    "autoload": {
+        "psr-4": {
+            "BFramework\\": "core/",
+            "App\\": "app/"
+        },
+        "files": [
+            "core/Support/helpers.php"
+        ]
+    },
+    "scripts": {
+        "serve": "php bframe serve",
+        "test": "php tests/run.php"
+    }
+}

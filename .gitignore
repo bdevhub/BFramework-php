@@ -1,0 +1,6 @@
+/vendor/
+/.env
+/storage/cache/views/*.php
+/storage/logs/*.log
+.DS_Store
+Thumbs.db
