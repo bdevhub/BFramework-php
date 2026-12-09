@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace BFramework\Console;
 
+use BFramework\Console\Commands\CreateCommand;
 use BFramework\Console\Commands\MakeControllerCommand;
 use BFramework\Console\Commands\MakeMiddlewareCommand;
 use BFramework\Console\Commands\MakeMigrationCommand;
@@ -29,6 +30,7 @@ class Application
     protected function registerDefaultCommands(): void
     {
         $classes = [
+            CreateCommand::class,
             ServeCommand::class,
             RouteListCommand::class,
             MakeControllerCommand::class,

@@ -22,16 +22,21 @@ class ServeCommand extends Command
         $this->info("BFramework development server started: http://{$host}:{$port}");
         $this->line('Press Ctrl+C to stop the server.');
 
-        $cmd = sprintf(
-            '%s -S %s:%s -t %s %s',
-            escapeshellarg(PHP_BINARY),
-            escapeshellarg($host),
-            escapeshellarg($port),
-            escapeshellarg($publicDir),
-            escapeshellarg($routerScript)
-        );
+        $command = [
+            PHP_BINARY,
+            '-S',
+            "{$host}:{$port}",
+            '-t',
+            $publicDir,
+            $routerScript,
+        ];
 
-        passthru($cmd, $exitCode);
-        return (int) $exitCode;
+        $process = proc_open($command, [STDIN, STDOUT, STDERR], $pipes);
+        if (!is_resource($process)) {
+            $this->error('Failed to start PHP development server.');
+            return 1;
+        }
+
+        return proc_close($process);
     }
 }
