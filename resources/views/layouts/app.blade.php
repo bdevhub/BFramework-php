@@ -135,6 +135,7 @@
         </a>
         <div class="nav-links">
             <a href="{{ route('api.health') }}">API Health</a>
+            @if(config('database.default') !== 'none')
             @auth
                 <span>Signed in</span>
                 <form method="POST" action="{{ route('logout') }}" style="display:inline;">
@@ -146,6 +147,7 @@
                 <a href="{{ route('login') }}">Login</a>
                 <a href="{{ route('register') }}" class="btn">Register</a>
             @endguest
+            @endif
         </div>
     </nav>
 

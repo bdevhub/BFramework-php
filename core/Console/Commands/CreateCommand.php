@@ -19,7 +19,11 @@ class CreateCommand extends Command
         $force = !empty($options['force']);
         $noInstall = !empty($options['no-install']);
 
-        if (is_file($targetPath . DIRECTORY_SEPARATOR . 'composer.json') && !$force) {
+        $composerFile = $targetPath . DIRECTORY_SEPARATOR . 'composer.json';
+        $existingComposer = is_file($composerFile)
+            ? json_decode((string) file_get_contents($composerFile), true, 512, JSON_THROW_ON_ERROR)
+            : null;
+        if ($existingComposer !== null && !isset($existingComposer['require']['bdevhub/bframework-php']) && !$force) {
             $this->error("Target directory already contains a composer.json: {$targetPath}");
             $this->line('Use --force to overwrite existing starter files.');
             return 1;
@@ -41,6 +45,14 @@ class CreateCommand extends Command
         $this->info("Creating BFramework application in: {$targetReal}");
 
         $directories = ['app', 'bootstrap', 'config', 'database', 'public', 'resources', 'routes'];
+        if (!$force) {
+            foreach (array_merge($directories, ['bframe', '.env.example']) as $entry) {
+                if (file_exists($targetReal . DIRECTORY_SEPARATOR . $entry)) {
+                    $this->error("Target already contains {$entry}. Use --force to overwrite starter files.");
+                    return 1;
+                }
+            }
+        }
         foreach ($directories as $dir) {
             $src = $frameworkRoot . DIRECTORY_SEPARATOR . $dir;
             $dst = $targetReal . DIRECTORY_SEPARATOR . $dir;
@@ -52,7 +64,7 @@ class CreateCommand extends Command
         $this->prepareStorageDirectories($targetReal);
         $this->copyRootFiles($frameworkRoot, $targetReal);
         $this->writeEnvFiles($frameworkRoot, $targetReal);
-        $this->writeComposerJson($frameworkRoot, $targetReal);
+        $this->writeComposerJson($frameworkRoot, $targetReal, $existingComposer);
 
         if (!$noInstall) {
             $this->line('');
@@ -144,6 +156,9 @@ class CreateCommand extends Command
     protected function copyRootFiles(string $frameworkRoot, string $targetRoot): void
     {
         foreach (['bframe', '.gitignore'] as $file) {
+            if ($file === '.gitignore' && is_file($targetRoot . DIRECTORY_SEPARATOR . $file)) {
+                continue;
+            }
             $src = $frameworkRoot . DIRECTORY_SEPARATOR . $file;
             if (is_file($src)) {
                 copy($src, $targetRoot . DIRECTORY_SEPARATOR . $file);
@@ -166,8 +181,17 @@ class CreateCommand extends Command
         }
     }
 
-    protected function writeComposerJson(string $frameworkRoot, string $targetRoot): void
+    protected function writeComposerJson(string $frameworkRoot, string $targetRoot, ?array $existing = null): void
     {
+        if ($existing !== null) {
+            $existing['require']['php'] ??= '^8.1';
+            $existing['require']['bdevhub/bframework-php'] ??= '^1.0';
+            $existing['autoload']['psr-4']['App\\'] = 'app/';
+            $existing['scripts']['serve'] ??= 'php bframe serve';
+            file_put_contents($targetRoot . DIRECTORY_SEPARATOR . 'composer.json',
+                json_encode($existing, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR) . PHP_EOL);
+            return;
+        }
         $slug = strtolower((string) preg_replace('/[^a-zA-Z0-9]+/', '-', basename($targetRoot)));
         $slug = trim($slug, '-') ?: 'app';
 
@@ -199,6 +223,15 @@ class CreateCommand extends Command
                 'serve' => 'php bframe serve',
             ],
         ];
+
+        // Applications generated from an installed package should remain portable.
+        if (class_exists(\Composer\InstalledVersions::class)
+            && \Composer\InstalledVersions::isInstalled('bdevhub/bframework-php')
+            && realpath((string) \Composer\InstalledVersions::getInstallPath('bdevhub/bframework-php')) === $frameworkRoot
+            && \Composer\InstalledVersions::getRootPackage()['name'] !== 'bdevhub/bframework-php') {
+            unset($composer['repositories']);
+            $composer['require']['bdevhub/bframework-php'] = '^1.0';
+        }
 
         $json = json_encode($composer, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES) . PHP_EOL;
         file_put_contents($targetRoot . DIRECTORY_SEPARATOR . 'composer.json', $json);

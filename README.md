@@ -30,78 +30,199 @@
 ## 1. ความต้องการระบบ (Requirements)
 
 - **PHP** `^8.1`
-- **PHP Extensions**: `pdo`, `pdo_mysql` (หรือ `pdo_sqlite`), `mbstring`, `openssl`, `json`, `session`
+- **PHP Extensions**: `mbstring`, `openssl`, `json`, `session` ส่วน `pdo` และ `pdo_mysql` (หรือ `pdo_sqlite`) ใช้เฉพาะเมื่อต้องการเชื่อมต่อฐานข้อมูล
 - **Composer** `2.x`
 
 ---
 
 ## 2. การติดตั้งและเริ่มต้นใช้งาน (Installation & Setup)
 
-1. สร้างไฟล์ autoload ของ Composer:
-   ```powershell
-   composer dump-autoload
-   ```
-2. ตรวจสอบและตั้งค่าไฟล์ `.env` (ค่าเริ่มต้นตั้งไว้สำหรับ MySQL บน Laragon):
-   ```env
-   APP_NAME=BFramework
-   APP_ENV=local
-   APP_DEBUG=true
-   APP_URL=http://127.0.0.1:8000
-   APP_TIMEZONE=Asia/Bangkok
+### 2.1 ติดตั้งและเปิดแอป
 
-   DB_CONNECTION=mysql
-   DB_HOST=127.0.0.1
-   DB_PORT=3306
-   DB_DATABASE=bframework
-   DB_USERNAME=root
-   DB_PASSWORD=
-   DB_CHARSET=utf8mb4
-   ```
-3. (ถ้าใช้ฐานข้อมูล) สร้าง database ชื่อ `bframework` ใน MySQL แล้วรัน Migration:
-   ```powershell
-   php bframe migrate
-   ```
-4. สตาร์ท Development Server:
-   ```powershell
-   php bframe serve
-   ```
-   เปิดเบราว์เซอร์ไปที่ `http://127.0.0.1:8000` (หรือลอง API ที่ `http://127.0.0.1:8000/api/health`)
+ใช้ Composer สร้างโปรเจกต์ได้เลย โดยไม่ต้องติดตั้ง CLI แบบ global:
+
+```powershell
+composer create-project bdevhub/bframework-php example-app
+cd example-app
+php bframe serve
+```
+
+หากอยู่ในโฟลเดอร์ว่างที่จะใช้เป็นแอปแล้ว:
+
+```powershell
+composer create-project bdevhub/bframework-php .
+php bframe serve
+```
+
+เปิด `http://127.0.0.1:8000` จะพบหน้า Welcome ของ BFramework พร้อมเริ่มเขียนเว็บได้ทันที ตัวติดตั้งสร้าง `.env`, โฟลเดอร์ storage และ autoload ให้เอง ไม่มีการสร้างฐานข้อมูลหรือรัน migration อัตโนมัติ ค่าเริ่มต้นคือ `DB_CONNECTION=none` และเปิดเฉพาะหน้า Welcome กับ API health check
+
+หลังติดตั้ง เรียกคำสั่งจากโฟลเดอร์แอปด้วย `php bframe` เช่น `php bframe route:list` หรือ `php bframe make:controller ProductController` ไม่ต้องรันคำสั่งสร้างแอปซ้ำ
+
+> ขั้นตอนติดตั้งอัตโนมัติ ค่าเริ่มต้นที่ไม่ใช้ฐานข้อมูล และคำสั่ง `new` รองรับตั้งแต่รุ่น `v1.0.1`
+
+### 2.2 ตั้งค่าแอปและฐานข้อมูล (เฉพาะเมื่อต้องการใช้)
+
+หน้าเริ่มต้นไม่ต้องใช้ฐานข้อมูล ข้ามหัวข้อนี้ได้ หากต้องการใช้ Model, migration หรือตัวอย่างระบบสมาชิก ให้เปลี่ยน `DB_CONNECTION=none` ใน `.env` เป็น `mysql` แล้วตั้งค่าดังนี้:
+
+```env
+APP_NAME=BFramework
+APP_ENV=local
+APP_DEBUG=true
+APP_URL=http://127.0.0.1:8000
+APP_TIMEZONE=Asia/Bangkok
+
+DB_CONNECTION=mysql
+DB_HOST=127.0.0.1
+DB_PORT=3306
+DB_DATABASE=bframework
+DB_USERNAME=root
+DB_PASSWORD=
+DB_CHARSET=utf8mb4
+```
+
+หน้าแรกและ `/api/health` ใช้ตรวจสอบแอปได้โดยไม่ต้องตั้งค่าฐานข้อมูล หากต้องการใช้สมัครสมาชิก ล็อกอิน หรือ API ของ posts ให้เปิด MySQL และสร้างฐานข้อมูลก่อน เช่น รัน SQL นี้ผ่านเครื่องมือจัดการฐานข้อมูล:
+
+```sql
+CREATE DATABASE bframework CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+```
+
+ตั้งค่า `DB_DATABASE`, `DB_USERNAME` และ `DB_PASSWORD` ให้ตรงกับเครื่องของคุณ จากนั้นรันในโฟลเดอร์ `my-app`:
+
+```powershell
+php bframe migrate
+```
+
+### 2.3 เปิดเว็บและตรวจสอบ
+
+รันจากโฟลเดอร์ `my-app`:
+
+```powershell
+php bframe serve
+```
+
+เปิดหน้าแรกที่ `http://127.0.0.1:8000` และตรวจสอบ API ที่ `http://127.0.0.1:8000/api/health` ซึ่งควรตอบ JSON ที่มี `"status": "ok"` หลังตั้งค่าฐานข้อมูลและ migrate แล้ว สามารถลองสมัครสมาชิกที่ `/register` และล็อกอินที่ `/login` ได้ กด `Ctrl+C` เพื่อหยุดเซิร์ฟเวอร์
+
+ถ้าพอร์ต 8000 ถูกใช้อยู่ ให้เปลี่ยนพอร์ตและตั้ง `APP_URL` ใน `.env` ให้ตรงกัน:
+
+```powershell
+php bframe serve --port=8080
+```
+
+### 2.4 เรียกคำสั่งและเริ่มเขียนแอป
+
+หลังสร้างแอปแล้ว ใช้ `php bframe` จากโฟลเดอร์หลักของแอป:
+
+```powershell
+php bframe list
+php bframe route:list
+php bframe make:controller ProductController --resource
+php bframe make:model Product -m
+```
+
+กำหนด URL ใน `routes/web.php` หรือ `routes/api.php` เขียน Controller ใน `app/Http/Controllers/` และหน้าเว็บใน `resources/views/` หากสร้าง migration ใหม่ ให้แก้ไขไฟล์ใน `database/migrations/` แล้วรัน `php bframe migrate` เพื่อปรับฐานข้อมูล
+
+เมื่อย้ายแอปหรือ clone แอปไปเครื่องใหม่ ให้รัน `composer install` คัดลอก `.env.example` เป็น `.env` แล้วตั้งค่าใหม่ ไม่ต้องสั่ง `create` ซ้ำ เก็บ `composer.json` และ `composer.lock` ไว้ใน Git เพื่อให้ติดตั้ง dependencies ชุดเดียวกันได้
+
+สำหรับแอปที่ใช้ framework เป็น dependency ใน `vendor/` ให้อัปเดตด้วย `composer update bdevhub/bframework-php` ส่วนโปรเจกต์ที่สร้างด้วย `composer create-project` มี framework อยู่ใน `core/` ของตัวเอง ต้องนำการแก้ไข framework รุ่นใหม่มารวมกับซอร์สและทดสอบก่อนใช้งาน
+
+### 2.5 ใช้กับ Apache / Laragon
+
+ตั้ง Document Root ของ Virtual Host ให้ชี้ไปที่โฟลเดอร์ `my-app/public` เปิด `mod_rewrite` และอนุญาต `.htaccess` ด้วย `AllowOverride All` แล้ว reload Apache ตัวอย่างเช่น `C:/laragon/www/my-app/public` ไม่ใช่โฟลเดอร์หลักของแอป จากนั้นตั้ง `APP_URL` ให้ตรงกับโดเมน เช่น `http://my-app.test`
+
+สำหรับเซิร์ฟเวอร์ที่ให้ผู้ใช้งานเข้าถึงจริง ให้ใช้ Apache หรือ Nginx ร่วมกับ PHP แทน `php bframe serve` ตั้ง `APP_ENV=production`, `APP_DEBUG=false` และให้ PHP เขียนไฟล์ใน `storage/` รวมถึงโฟลเดอร์ session ที่กำหนดใน `php.ini` ได้
 
 ---
 
 ## 3. การสร้างโปรเจกต์ใหม่ในโฟลเดอร์อื่น (Creating New Projects)
 
-BFramework มีคำสั่ง `php bframe create` สำหรับสร้างโครงสร้างแอปใหม่ในโฟลเดอร์อื่น โดยแชร์แกน `core/` จากโฟลเดอร์นี้ผ่าน Composer Path Repository (symlink):
+จากแอปที่ติดตั้ง framework ผ่าน Composer แล้ว สามารถสร้างแอปอีกโฟลเดอร์ได้:
 
-### กรณีรันจากโฟลเดอร์ `BFramework-PHP`
 ```powershell
-php bframe create C:\laragon\www\my-app
-```
-
-### กรณีเปิดเทอร์มินัลอยู่ในโฟลเดอร์ปลายทางอยู่แล้ว (เช่น `my-app>`)
-ให้ชี้ path มาที่ไฟล์ `bframe` ของ `BFramework-PHP`:
-```powershell
-php "C:\Users\overh\OneDrive\Bank\Projecj_web\Ai - Affiliate\__EX\Framework\BFramework-PHP\bframe" create
-```
-
-### Options ของคำสั่ง `create`
-- `--no-install` : สร้างไฟล์โครงสร้างทั้งหมด แต่ยังไม่รัน `composer install`
-- `--force` : เขียนทับไฟล์ starter เดิมแม้ในโฟลเดอร์นั้นจะมี `composer.json` อยู่แล้ว
-
-หลังสร้างเสร็จให้เข้าไปในโฟลเดอร์ใหม่แล้วรัน:
-```powershell
-cd C:\laragon\www\my-app
+composer create-project bdevhub/bframework-php ../another-app
+cd ../another-app
 php bframe serve
 ```
 
-> **หมายเหตุ (Laragon):** เมื่อสร้างโปรเจกต์ไว้ใน `C:\laragon\www\my-app` ตัว `public/.htaccess` พร้อมรองรับ Pretty URLs ผ่าน Apache Virtual Host ของ Laragon ทันที
+แอปใหม่จะติดตั้ง framework จาก Packagist และมี `.env` ของตัวเอง โดยไม่ผูกกับ path ของแอปต้นทาง
+
+### สร้างแอปด้วย `bframe new` (ติดตั้ง CLI แบบ global)
+
+หากต้องการใช้คำสั่งสั้น ๆ แบบ `laravel new` ให้ติดตั้ง CLI ครั้งเดียวต่อเครื่อง:
+
+```powershell
+composer global require bdevhub/bframework-php
+```
+
+เพิ่มโฟลเดอร์ Composer global bin ลงใน `PATH` ของระบบ โดยดูตำแหน่งได้ด้วยคำสั่งนี้ แล้วเปิด Terminal ใหม่:
+
+```powershell
+composer global config bin-dir --absolute
+```
+
+จากนั้นเปิด Terminal ในโฟลเดอร์ที่ต้องการเก็บโปรเจกต์แล้วสร้างแอป:
+
+```powershell
+bframe new example-app
+cd example-app
+php bframe serve
+```
+
+หากอยู่ในโฟลเดอร์ว่างที่จะใช้เป็นแอปอยู่แล้ว ให้ใช้ `bframe new` โดยไม่ระบุชื่อโฟลเดอร์ หรือใช้ `bframe new .` ได้เช่นกัน:
+
+```powershell
+bframe new
+php bframe serve
+```
+
+คำสั่งนี้สร้างไฟล์ในโฟลเดอร์ปัจจุบันโดยไม่สร้างโฟลเดอร์ซ้อน ทุกแบบสร้าง `.env` ให้อัตโนมัติ ใช้ `DB_CONNECTION=none` และเปิดหน้า Welcome ได้ทันทีโดยไม่ต้องสร้างฐานข้อมูลหรือรัน migration
+
+CLI แบบ global ต้องใช้แพ็กเกจรุ่นที่มีคำสั่ง `new` แล้ว เมื่อมีรุ่นใหม่เผยแพร่ให้อัปเดตด้วย `composer global update bdevhub/bframework-php`
+
+### ใช้ `php bframe new` จากโปรเจกต์ที่มีอยู่
+
+หากไม่ติดตั้ง global CLI สามารถใช้ไฟล์ `bframe` ของโปรเจกต์ที่ติดตั้งแล้วสร้างแอปอีกโฟลเดอร์ได้:
+
+```powershell
+php bframe new ../another-app
+cd ../another-app
+php bframe serve
+```
+
+กรณีเรียกจากโปรเจกต์ที่มี `core/` ของตัวเอง แอปใหม่จะเชื่อม framework ต้นทางด้วย Composer Path Repository ผ่าน symlink/junction จึงต้องเก็บโฟลเดอร์ต้นทางไว้ หากต้องการโปรเจกต์ที่แยกจากต้นทางให้ใช้ `composer create-project` ตามตัวอย่างแรก
+
+### Options ของ `bframe new` และ `php bframe create`
+
+| Option | การใช้งาน |
+| :--- | :--- |
+| `--no-install` | สร้างไฟล์แอป แล้วให้รัน `composer install` ในโฟลเดอร์ปลายทางเองก่อนใช้งาน |
+| `--force` | อนุญาตให้เขียนทับไฟล์ starter ที่มีอยู่ ควรสำรองโค้ดก่อนใช้ |
+
+หากปลายทางมีไฟล์หรือโฟลเดอร์ starter อยู่แล้ว คำสั่งจะหยุดก่อนเขียนทับ ส่วน `.env` ที่มีอยู่แล้วจะถูกเก็บไว้
+
+### สำหรับผู้พัฒนา framework จากซอร์ส
+
+หากดาวน์โหลดหรือ clone repository นี้เพื่อแก้ไข framework โดยตรง ให้รันจากโฟลเดอร์ repository:
+
+```powershell
+composer install
+```
+
+คัดลอก `.env.example` เป็น `.env` แล้วตั้งค่าตามหัวข้อ 2 จากนั้นใช้ `php bframe serve` หรือสร้างแอปสำหรับพัฒนาควบคู่กัน:
+
+```powershell
+php bframe create ../my-dev-app
+```
+
+กรณีสร้างจาก repository โดยตรง แอปจะใช้ Composer Path Repository เชื่อมไปยังซอร์ส framework ผ่าน symlink/junction จึงต้องเก็บโฟลเดอร์ซอร์สไว้ตาม path ที่ระบุใน `composer.json`
 
 ---
 
 ## 4. โครงสร้างโฟลเดอร์ (Directory Structure)
 
+แอปที่ติดตั้งด้วย `composer create-project` มีทั้งโค้ดแอปและ framework อยู่ในโปรเจกต์เดียวกัน:
+
 ```text
-BFramework-PHP/
+my-app/
 ├── app/
 │   ├── Http/
 │   │   ├── Controllers/          # Controllers ของแอป (สืบทอดจาก Controller)
@@ -114,21 +235,11 @@ BFramework-PHP/
 │   ├── app.php                   # ตั้งค่าชื่อแอป, env, debug, url, timezone
 │   ├── database.php              # ตั้งค่าการเชื่อมต่อ MySQL / SQLite
 │   └── view.php                  # ตั้งค่า path ของ views และ compiled cache
-├── core/                         # แกนหลักของ BFramework (Namespace: BFramework\)
-│   ├── Auth/                     # ระบบ Authentication
-│   ├── Console/                  # CLI Runner และคำสั่ง php bframe
-│   ├── Container/                # IoC / DI Container
-│   ├── Database/                 # Connection, QueryBuilder, Model, Schema, Migrator
-│   ├── Exceptions/               # Handler, HttpException, ValidationException
-│   ├── Foundation/               # Application, Config, Env, ServiceProvider
-│   ├── Http/                     # Kernel, Request, Response, RedirectResponse, MiddlewareInterface
-│   ├── Routing/                  # Router, Route
-│   ├── Session/                  # Session, Flash Data, CSRF Token
-│   ├── Support/                  # Facades และ helpers.php
-│   ├── Validation/               # Validator
-│   └── View/                     # BladeCompiler, ViewFactory
 ├── database/
 │   └── migrations/               # ไฟล์ Migration ของฐานข้อมูล
+├── core/                         # โค้ด framework (BFramework namespace)
+├── tests/
+│   └── run.php                   # ชุดทดสอบ framework
 ├── public/
 │   ├── .htaccess                 # Apache URL Rewrite
 │   └── index.php                 # Front Controller (Entry Point ของเว็บ)
@@ -140,21 +251,26 @@ BFramework-PHP/
 ├── storage/
 │   ├── cache/views/              # Cache ของ Blade template ที่ compile แล้ว
 │   └── logs/                     # โฟลเดอร์เก็บ Log
-├── tests/
-│   └── run.php                   # Automated Test Suite
+├── vendor/
+│   └── autoload.php              # Composer autoloader และ dependencies
 ├── .env                          # Environment Variables ของเครื่องปัจจุบัน
 ├── .env.example                  # ต้นแบบ .env
 ├── bframe                        # CLI Entry Point
-└── composer.json                 # PSR-4 Autoload & Package Config
+├── composer.json                 # Dependencies และ App autoload
+└── composer.lock                 # เวอร์ชัน dependencies ของแอป
 ```
 
 ---
 
 ## 5. คำสั่ง CLI (`php bframe`)
 
+รันจากโฟลเดอร์หลักของแอปหลังติดตั้งด้วย `composer create-project` แล้ว:
+
 | คำสั่ง | คำอธิบาย |
 | :--- | :--- |
 | `php bframe list` | แสดงรายการคำสั่ง CLI ทั้งหมด |
+| `bframe new [directory] [--no-install] [--force]` | สร้างแอปผ่าน global CLI ค่าเริ่มต้นคือโฟลเดอร์ปัจจุบัน |
+| `php bframe new [directory] [--no-install] [--force]` | สร้างแอปใหม่ ค่าเริ่มต้นคือโฟลเดอร์ปัจจุบัน |
 | `php bframe create [path] [--force] [--no-install]` | สร้างโปรเจกต์ใหม่ในโฟลเดอร์ที่ระบุ (ค่าเริ่มต้น `.`) |
 | `php bframe serve [--host=127.0.0.1] [--port=8000]` | เปิด PHP Development Server ชี้ไปที่ `public/` |
 | `php bframe route:list` | แสดงตาราง Routes ทั้งหมด (Method, URI, Name, Action, Middleware) |
@@ -165,6 +281,17 @@ BFramework-PHP/
 | `php bframe migrate` | รัน Migration ที่ยังไม่เคยรันทั้งหมด |
 | `php bframe migrate:rollback` | ย้อนกลับ Migration batch ล่าสุด |
 | `php bframe view:clear` | ล้างไฟล์ Blade cache ทั้งหมดใน `storage/cache/views/` |
+
+### แก้ปัญหาการติดตั้งและเรียก CLI
+
+| อาการ | วิธีตรวจสอบและแก้ไข |
+| :--- | :--- |
+| `Could not open input file: bframe` | ตรวจว่าอยู่ในโฟลเดอร์แอป การเริ่มแอปใหม่ให้ใช้ `composer create-project bdevhub/bframework-php example-app` |
+| ไม่พบ `vendor/autoload.php` | รัน `composer install` จากโฟลเดอร์แอป |
+| `Target already contains ...` | ปลายทางมีไฟล์แอปอยู่แล้ว หากต้องการเปิดแอปเดิมให้ใช้ `php bframe serve` หากต้องการแอปใหม่ให้เลือกโฟลเดอร์ใหม่ |
+| `Class App\... not found` | ตรวจว่า `composer.json` มี `autoload.psr-4` กำหนด `"App\\": "app/"` และรัน `composer dump-autoload` |
+| เชื่อมต่อฐานข้อมูลไม่ได้หรือไม่พบตาราง | เปิด MySQL ตรวจ `.env` สร้างฐานข้อมูล และรัน `php bframe migrate` |
+| `session_start(): ... Permission denied` | ตรวจ `session.save_path` ใน `php.ini` ของ PHP ที่ใช้ และให้ผู้ใช้ที่รัน PHP เขียนโฟลเดอร์นั้นได้ |
 
 ---
 
@@ -655,7 +782,7 @@ class AppServiceProvider extends ServiceProvider
 
 ## 18. การรันทดสอบ (Automated Tests)
 
-รันชุดทดสอบ Core Framework ทั้งหมดด้วย:
+ชุดทดสอบนี้อยู่ใน repository ของ framework และโปรเจกต์ที่ติดตั้งด้วย `composer create-project` ให้รันจากโฟลเดอร์หลักของโปรเจกต์:
 ```powershell
 php tests/run.php
 ```
@@ -664,3 +791,5 @@ php tests/run.php
 composer test
 ```
 ครอบคลุมการทดสอบ DI Container, Router & Middleware, BladeCompiler & ViewFactory (รวมถึง XSS escaping), Validator, QueryBuilder & Schema Blueprint และ Session/Flash/CSRF
+
+แอปที่สร้างด้วย `create` จะไม่มี `tests/run.php` หรือ Composer script `test` ติดมาด้วย ให้เพิ่มชุดทดสอบสำหรับแอปของคุณเองตามต้องการ

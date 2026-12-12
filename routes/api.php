@@ -16,6 +16,8 @@ Route::get('/health', function (Application $app) {
     ];
 })->name('api.health');
 
-Route::get('/posts', [PostApiController::class, 'index'])->name('api.posts.index');
-Route::post('/posts', [PostApiController::class, 'store'])->name('api.posts.store');
-Route::get('/posts/{id}', [PostApiController::class, 'show'])->name('api.posts.show');
+if (config('database.default') !== 'none') {
+    Route::get('/posts', [PostApiController::class, 'index'])->name('api.posts.index');
+    Route::post('/posts', [PostApiController::class, 'store'])->name('api.posts.store');
+    Route::get('/posts/{id}', [PostApiController::class, 'show'])->name('api.posts.show');
+}

@@ -19,7 +19,7 @@ use BFramework\View\ViewFactory;
 
 class Application extends Container
 {
-    public const VERSION = '1.0.0';
+    public const VERSION = '1.0.1';
 
     protected static ?Application $instance = null;
 
@@ -113,7 +113,10 @@ class Application extends Container
 
         $this->singleton('db', function (Application $app) {
             $config = $app->make('config');
-            $default = (string) $config->get('database.default', 'mysql');
+            $default = (string) $config->get('database.default', 'none');
+            if ($default === 'none') {
+                throw new \RuntimeException('Database is not configured. Set DB_CONNECTION and database credentials in .env before using database features.');
+            }
             $connectionConfig = (array) $config->get("database.connections.{$default}", []);
             return new Connection($connectionConfig);
         });

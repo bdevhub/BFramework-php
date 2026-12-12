@@ -141,7 +141,8 @@ test('BladeCompiler escapes output, compiles directives, and renders layouts', f
     assertContains('<?php echo $raw; ?>', $compiled);
     assertContains('<?php if ($ok): ?>', $compiled);
 
-    // Render real welcome view using layout inheritance (@extends/@section/@yield/@foreach)
+    // Use dedicated fixtures so welcome page design changes do not affect template tests.
+    $view = new ViewFactory(__DIR__ . '/fixtures/views', $compiler);
     $router = $app->make('router');
     $router->get('/', fn () => 'home')->name('home');
     $router->get('/login', fn () => 'login')->name('login');
@@ -238,6 +239,31 @@ test('Session manages flash data, old input, and CSRF tokens', function () {
     // After aging twice (subsequent request), flash expires
     $session->ageFlashData();
     assertSame(null, $session->getFlash('status'));
+});
+
+test('Welcome and health check work without resolving a database', function () {
+    $app = new Application(dirname(__DIR__));
+    $app->make('config')->set('database.default', 'none');
+    $app->register(\App\Providers\AppServiceProvider::class);
+    $databaseRequested = false;
+    $app->singleton('db', function () use (&$databaseRequested) {
+        $databaseRequested = true;
+        throw new RuntimeException('The welcome page must not request a database.');
+    });
+    require dirname(__DIR__) . '/routes/web.php';
+    \BFramework\Support\Facades\Route::group(['prefix' => 'api'], function () {
+        require dirname(__DIR__) . '/routes/api.php';
+    });
+    $kernel = $app->make(Kernel::class);
+    $home = $kernel->handle(Request::create('/', 'GET'));
+    assertSame(200, $home->getStatusCode());
+    assertContains('Your application is ready', $home->getContent());
+    assertTrue(!str_contains($home->getContent(), '/register'));
+    $health = $kernel->handle(Request::create('/api/health', 'GET'));
+    assertSame(200, $health->getStatusCode());
+    assertSame('ok', json_decode($health->getContent(), true)['status']);
+    assertSame(404, $kernel->handle(Request::create('/login', 'GET'))->getStatusCode());
+    assertSame(false, $databaseRequested);
 });
 
 echo PHP_EOL . "Summary: {$passed} passed, {$failed} failed." . PHP_EOL;

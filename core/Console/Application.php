@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace BFramework\Console;
 
 use BFramework\Console\Commands\CreateCommand;
+use BFramework\Console\Commands\NewCommand;
 use BFramework\Console\Commands\MakeControllerCommand;
 use BFramework\Console\Commands\MakeMiddlewareCommand;
 use BFramework\Console\Commands\MakeMigrationCommand;
@@ -31,6 +32,7 @@ class Application
     {
         $classes = [
             CreateCommand::class,
+            NewCommand::class,
             ServeCommand::class,
             RouteListCommand::class,
             MakeControllerCommand::class,
@@ -121,6 +123,7 @@ class Application
         echo "\033[36mBFramework\033[0m version \033[33m{$version}\033[0m" . PHP_EOL . PHP_EOL;
         echo "\033[33mUsage:\033[0m" . PHP_EOL;
         echo "  php bframe <command> [arguments] [options]" . PHP_EOL . PHP_EOL;
+        echo "  bframe new [directory]  (defaults to current directory; global Composer installation)" . PHP_EOL . PHP_EOL;
         echo "\033[33mAvailable commands:\033[0m" . PHP_EOL;
 
         ksort($this->commands);
